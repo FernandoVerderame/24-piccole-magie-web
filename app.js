@@ -79,7 +79,8 @@ function mediaElements(it){const list=document.createElement("div");list.classNa
  for(const link of it.links||[]){let a=document.createElement('a');a.href=link.url;a.textContent=link.label||'Apri il contenuto';a.rel='noopener noreferrer';a.target='_blank';list.append(a)}
  if(list.childElementCount)$("extra").append(list);
 }
-function functionalAction(it){
+function functionalAction(it,n){
+ if(n===12)return "none";
  if(it.action==="coupon"&&it.coupon)return "coupon";
  if(it.action==="riddle"&&it.answer&&it.game?.type!=="puzzle")return "riddle";
  return "none";
@@ -90,7 +91,7 @@ function fillDay(n,it,ready,error=false){
  $("label").textContent=ready?it.kind:"Una sorpresa segreta";$("modalTitle").textContent=ready?it.title:error?"Un piccolo imprevisto":"Non è ancora il momento!";
  const d=dayCount(n);$("message").textContent=ready?it.text:error?"Non è stato possibile caricare la sorpresa. Riprova tra poco.":"La magia di questo sacchetto si sblocca il "+n+" dicembre. "+(d===1?"Manca solo un giorno.":d>1?"Mancano "+d+" giorni.":"Torna il giorno giusto.")+" Conserva il tuo QR e torna qui quel giorno. ♥";
  // The X closes every letter. Only meaningful actions (and retry after an error) belong in its footer.
- const action=$("action"),kind=ready?functionalAction(it):"none";
+ const action=$("action"),kind=ready?functionalAction(it,n):"none";
  action.hidden=!error&&kind==="none";
  action.textContent=error?"Riprova":kind==="coupon"?(it.button||"Conserva il buono"):kind==="riddle"?(it.button||"Scopri la soluzione"):"";
  action.classList.remove("alt");action.onclick=error?()=>openDayContent(n):kind!=="none"?()=>act(it,n):null;

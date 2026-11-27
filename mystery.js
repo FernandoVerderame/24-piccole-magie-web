@@ -1,7 +1,7 @@
 (() => {
 "use strict";
 const puzzleDays=[3,7,11,15,18,23],key="magie-2026-mystery-v1";
-const fresh=()=>({seals:{},hints:{},missions:{},challenges:{},notes:[],votes:{},voucher:null,final:null});
+const fresh=()=>({seals:{},hints:{},missions:{},challenges:{},notes:[],voucher:null,final:null});
 let state=fresh(),hooks=null,cleanups=[],epoch=0;
 const $=id=>document.getElementById(id);
 function el(tag,cls="",txt=""){const node=document.createElement(tag);if(cls)node.className=cls;if(txt!==undefined&&txt!==null)node.textContent=txt;return node}
@@ -9,11 +9,8 @@ function btn(txt,fn,cls="game-btn"){const b=el("button",cls,txt);b.type="button"
 function add(root,...items){root.append(...items.filter(Boolean));return root}
 function save(){if(hooks?.preview)return;try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 function load(){if(hooks.preview)return;try{const value=JSON.parse(localStorage.getItem(key)||"null");if(value&&typeof value==="object"){const blank=fresh();for(const k of Object.keys(blank))if(value[k]!==undefined)blank[k]=value[k];state=blank}}catch{state=fresh()}}
-function points(){return Object.values(state.seals||{}).reduce((a,x)=>a+(Number(x?.score)||0),0)+Object.values(state.missions||{}).filter(x=>x?.done).length*2+(state.final?5:0)}
 function updateDiary(){
- const count=puzzleDays.filter(n=>state.seals[n]).length,score=points();
- $("gamePoints").textContent=score;
- $("gameRank").textContent=state.final?"Custode delle 24 magie":score>=14?"Maestra degli enigmi":count>=3?"Custode dei segreti":count?"Detective del Natale":"Apprendista dei segreti";
+ const count=puzzleDays.filter(n=>state.seals[n]).length;
  $("sealCount").textContent=count+" / 6 sigilli conquistati";
  const grid=$("sealGrid");grid.replaceChildren();
  for(const [i,n] of puzzleDays.entries()){
@@ -68,7 +65,7 @@ function interactive(root,game,input){
   add(root,poem,btn("Cancella lettere selezionate",()=>{selected.length=0;input.value="";poem.querySelectorAll(".selected-char").forEach(b=>b.classList.remove("selected-char"))},"game-text-btn"))
  }
 }
-function solvedSeal(root,seal){root.replaceChildren(el("small","game-kicker","SIGILLO CONQUISTATO"),el("div","seal-earned-icon",seal.symbol),el("h3","game-title",seal.word),el("p","game-status","+"+seal.score+" punti magia · Conserva il cartoncino fisico. Il suo segreto si svelerà alla Vigilia."))}
+function solvedSeal(root,seal){root.replaceChildren(el("small","game-kicker","SIGILLO CONQUISTATO"),el("div","seal-earned-icon",seal.symbol),el("h3","game-title",seal.word),el("p","game-status","Conserva il cartoncino fisico. Il suo segreto si svelerà alla Vigilia."))}
 function renderPuzzle(n,game){
  const root=section(game.title,"ENIGMA · SIGILLO "+(puzzleDays.indexOf(n)+1)+" DI 6");
  if(state.seals[n]){solvedSeal(root,state.seals[n]);return root}
@@ -78,7 +75,7 @@ function renderPuzzle(n,game){
  const submit=el("button","game-main-btn","Verifica la risposta");submit.type="submit";add(form,input,submit);
  const info=status(),hintBox=el("div","hint-box"),hintBtn=btn("Un piccolo indizio",()=>{state.hints[n]=Math.min(game.hints.length,(state.hints[n]||0)+1);save();drawHints()},"game-text-btn"),reveal=btn("Svelami la soluzione",()=>check("reveal"),"game-text-btn");
  const controls=add(el("div","game-linkrow"),hintBtn,reveal);
- function drawHints(){hintBox.replaceChildren();const used=state.hints[n]||0;for(let i=0;i<used;i++)hintBox.append(el("p","hint-line","✦ "+game.hints[i]));hintBtn.disabled=used>=game.hints.length;hintBtn.textContent=used===0?"Un piccolo indizio":used<game.hints.length?"Un altro indizio":"Indizi svelati";info.textContent="In palio: "+(3-used)+" punti magia."}
+ function drawHints(){hintBox.replaceChildren();const used=state.hints[n]||0;for(let i=0;i<used;i++)hintBox.append(el("p","hint-line","✦ "+game.hints[i]));hintBtn.disabled=used>=game.hints.length;hintBtn.textContent=used===0?"Un piccolo indizio":used<game.hints.length?"Un altro indizio":"Indizi svelati"}
  async function check(type){
   if(type==="answer"&&!input.value.trim())return;
   submit.disabled=true;reveal.disabled=true;info.textContent="Un istante…";
@@ -89,22 +86,31 @@ function renderPuzzle(n,game){
  form.addEventListener("submit",e=>{e.preventDefault();check("answer")});
  add(root,form,controls,hintBox,info);drawHints();return root
 }
-function mission(n,game){
- const root=section(game.title,"MISSIONE PER DUE"),m=state.missions[n]||(state.missions[n]={steps:[],done:false}),list=el("div","mission-list");
- game.steps.forEach((step,i)=>{const label=el("label","mission-step"),box=el("input");box.type="checkbox";box.checked=!!m.steps[i];box.disabled=m.done;box.addEventListener("change",()=>{m.steps[i]=box.checked;save();complete.disabled=!game.steps.every((_,j)=>m.steps[j])});add(label,box,el("span","",step));list.append(label)});
- const info=status(),complete=btn(m.done?"✓ Missione compiuta":"Missione compiuta!",()=>{m.done=true;save();updateDiary();complete.disabled=true;complete.textContent="✓ Missione compiuta";list.querySelectorAll("input").forEach(x=>x.disabled=true);info.textContent="+2 punti magia! Un altro ricordo tutto vostro. ♥"},"game-main-btn");complete.disabled=m.done||!game.steps.every((_,i)=>m.steps[i]);root.append(list);
- if(game.timer){let interval=null,remaining=game.timer*60;const clock=el("strong","timer-face",game.timer+":00"),start=btn("Avvia timer facoltativo",()=>{if(interval)return;start.disabled=true;interval=setInterval(()=>{remaining--;clock.textContent=Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");if(remaining<=0){clearInterval(interval);interval=null;clock.textContent="♥"}},1000)});root.append(add(el("div","timer-panel"),clock,start));cleanups.push(()=>clearInterval(interval))}
- if(m.done)info.textContent="+2 punti magia già conquistati. ♥";add(root,complete,info);return root
+function showTimer(root,game){
+ if(!game.timer)return;
+ let interval=null,remaining=game.timer*60;const clock=el("strong","timer-face",game.timer+":00"),start=btn("Avvia timer facoltativo",()=>{if(interval)return;start.disabled=true;interval=setInterval(()=>{remaining--;clock.textContent=Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");if(remaining<=0){clearInterval(interval);interval=null;clock.textContent="♥"}},1000)});
+ root.append(add(el("div","timer-panel"),clock,start));cleanups.push(()=>clearInterval(interval))
 }
-function vote(n,game,it){
- const root=section(game.title,"PICCOLO CONCORSO FOTOGRAFICO"),info=status(),images=(it.media||[]).filter(x=>x.type.startsWith("image/")),choices=el("div","vote-grid");
- const options=images.length?images.map((x,i)=>({value:x.id,label:"Scatto "+(i+1),src:"/media/"+n+"/"+encodeURIComponent(x.id)})):game.options.map(x=>({value:x,label:x}));
- function draw(){choices.replaceChildren();for(const x of options){const b=btn("",()=>{state.votes[n]=x.value;save();draw();info.textContent="Voto registrato! ♥"},"vote-option");if(x.src){const img=el("img");img.alt=x.label;b.append(img);Advent.attachMedia(img,x.src)}b.append(el("span","",x.label));b.setAttribute("aria-pressed",String(state.votes[n]===x.value));choices.append(b)}}
- root.append(el("p","game-copy",images.length?"Vota il tuo scatto preferito.":"Quale scatto vorresti ricreare insieme? Scegli una categoria."));add(root,choices,info);draw();return root
+function rules(game){
+ const root=section(game.title,"LE REGOLE DEL NOSTRO MOMENTO"),list=el("ol","rules-list");
+ for(const step of game.steps)list.append(el("li","rule-card",step));
+ root.append(list);showTimer(root,game);return root
+}
+function mission(n,game){
+ const root=section(game.title,"MISSIONE PER DUE"),signature=JSON.stringify(game.steps);
+ let m=state.missions[n];if(!m||m.signature!==signature)m=state.missions[n]={steps:[],done:false,signature};
+ const list=el("div","mission-list");
+ game.steps.forEach((step,i)=>{const label=el("label","mission-step"),box=el("input");box.type="checkbox";box.checked=!!m.steps[i];box.disabled=m.done;box.addEventListener("change",()=>{m.steps[i]=box.checked;save();complete.disabled=!game.steps.every((_,j)=>m.steps[j])});add(label,box,el("span","",step));list.append(label)});
+ const info=status(),complete=btn(m.done?"✓ Missione compiuta":"Missione compiuta!",()=>{m.done=true;save();complete.disabled=true;complete.textContent="✓ Missione compiuta";list.querySelectorAll("input").forEach(x=>x.disabled=true);info.textContent="Un altro ricordo tutto vostro. ♥"},"game-main-btn");complete.disabled=m.done||!game.steps.every((_,i)=>m.steps[i]);root.append(list);
+ showTimer(root,game);if(m.done)info.textContent="Un altro ricordo tutto vostro. ♥";add(root,complete,info);return root
+}
+function wishes(game){
+ const root=section(game.title,"TRE PICCOLI DESIDERI"),list=el("ol","rules-list wish-list");
+ for(const wish of game.wishes)list.append(el("li","rule-card",wish));
+ return add(root,list)
 }
 function notes(n,game,it){
- const root=section(game.title,"UNA DEDICA DA SCOPRIRE"),lines=String(it.text||"").split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,game.count||3),wrap=el("div","note-stack");
- $("message").hidden=true;
+ const root=section(game.title,"UNA DEDICA DA SCOPRIRE"),lines=game.reasons||String(it.text||"").split(/\n+/).map(x=>x.trim()).filter(Boolean).slice(0,game.count||3),wrap=el("div","note-stack");
  for(const [i,line] of lines.entries()){const b=btn(state.notes.includes(i)?line:"Apri il motivo "+(i+1)+"  ♥",()=>{if(!state.notes.includes(i))state.notes.push(i);save();b.textContent=line;b.classList.add("revealed")},"note-button"+(state.notes.includes(i)?" revealed":""));wrap.append(b)}
  add(root,el("p","game-copy","Una piccola ragione alla volta. Tocca ogni biglietto."),wrap);return root
 }
@@ -115,24 +121,23 @@ function voucher(n,game){
  for(const option of game.options){const b=btn(option,()=>{pending=option;wrap.querySelectorAll("button").forEach(x=>x.setAttribute("aria-pressed",String(x===b)));confirm.disabled=false},"voucher-option");b.setAttribute("aria-pressed",String(option===chosen));b.disabled=!!chosen;wrap.append(b)}
  if(chosen)info.textContent="Hai scelto: "+chosen;add(root,wrap,confirm,download,info);return root
 }
-const pegs=["Prepara la cioccolata calda","Vocale d’amore teatrale","Organizza il prossimo appuntamento","Imita l’altro con affetto","Massaggio di 10 minuti","Dedica una canzone cantandola"];
 function winner(score){return score[0]===score[1]?"Pareggio! Avete vinto entrambi.":score[0]>score[1]?"Hai vinto tu! 🏆":"Ha vinto lui! 🏆"}
 function scoreboard(score){const root=el("div","scoreboard");for(let i=0;i<2;i++)root.append(add(el("div","score-player"),el("small","",i?"Lui":"Tu"),el("strong","",score[i])));return root}
-function pegWheel(){
+function pegWheel(pegs){
  const root=el("div","peg-card"),title=el("h4","","La ruota dei pegni"),circle=el("div","peg-wheel"),pointer=el("div","peg-pointer","▼"),result=status();let angle=0,busy=false,timeout=null;
  for(let i=0;i<6;i++){const wedge=el("span","wheel-number",String(i+1));wedge.style.setProperty("--i",i);circle.append(wedge)}
  const spin=btn("Gira la ruota",()=>{if(busy)return;busy=true;spin.disabled=true;const n=Math.floor(Math.random()*6),next=(360-((n+.5)*60))%360;angle+=360*4+(next-(angle%360)+360)%360;circle.style.transform="rotate("+angle+"deg)";result.textContent="La ruota sta scegliendo…";timeout=setTimeout(()=>{busy=false;spin.disabled=false;result.textContent=pegs[n]+". Solo se vi va a entrambi! ♥"},matchMedia("(prefers-reduced-motion: reduce)").matches?50:1500)},"game-main-btn");cleanups.push(()=>clearTimeout(timeout));add(root,title,el("p","game-copy","Il perdente può scegliere di accettare un piccolo pegno, oppure semplicemente ridere e riprovare."),pointer,circle,spin,result);return root
 }
 function quiz(n,game){
  const root=section(game.title,"SFIDA DI COPPIA"),data=state.challenges[n]||(state.challenges[n]={turn:0,scores:[0,0]}),body=el("div");root.append(body);
- function draw(){body.replaceChildren(scoreboard(data.scores));if(data.turn>=10){add(body,el("h4","game-winner",winner(data.scores)),pegWheel(),btn("Rigiocate",()=>{state.challenges[n]={turn:0,scores:[0,0]};save();root.replaceWith(quiz(n,game))},"game-text-btn"));return}
+ function draw(){body.replaceChildren(scoreboard(data.scores));if(data.turn>=10){add(body,el("h4","game-winner",winner(data.scores)),pegWheel(game.pegs),btn("Rigiocate",()=>{state.challenges[n]={turn:0,scores:[0,0]};save();root.replaceWith(quiz(n,game))},"game-text-btn"));return}
   const player=data.turn%2,q=Math.floor(data.turn/2);add(body,el("p","game-kicker","DOMANDA "+(q+1)+" / 5 · TOCCA A "+(player?"LUI":"TE")),el("p","quiz-question",game.questions[q]),el("p","game-instruction",(player?"Lui":"Tu")+" risponde pensando all’altro. L’altro conferma la risposta."));const answer=(ok)=>{if(ok)data.scores[player]++;data.turn++;save();draw()};add(body,add(el("div","game-linkrow"),btn("✓ Corretta",()=>answer(true),"game-main-btn"),btn("Non proprio",()=>answer(false),"game-btn")))}
  draw();return root
 }
 function race(n,game){
  const root=section(game.title,"SFIDA A TEMPO"),data=state.challenges[n]||(state.challenges[n]={turn:0,scores:[0,0]}),body=el("div");root.append(body);let interval=null;cleanups.push(()=>clearInterval(interval));
  function draw(){clearInterval(interval);interval=null;body.replaceChildren(scoreboard(data.scores));
-  if(data.turn>=6){add(body,el("h4","game-winner",winner(data.scores)),pegWheel(),btn("Rigiocate",()=>{state.challenges[n]={turn:0,scores:[0,0]};save();root.replaceWith(race(n,game))},"game-text-btn"));return}
+  if(data.turn>=6){add(body,el("h4","game-winner",winner(data.scores)),pegWheel(game.pegs),btn("Rigiocate",()=>{state.challenges[n]={turn:0,scores:[0,0]};save();root.replaceWith(race(n,game))},"game-text-btn"));return}
   const player=data.turn%2,round=Math.floor(data.turn/2);let remaining=game.seconds,count=0,running=false,finished=false;const clock=el("strong","timer-face","1:00"),counter=el("strong","race-count","0"),increment=btn("+1",()=>{count++;counter.textContent=count},"game-main-btn"),minus=btn("−1",()=>{count=Math.max(0,count-1);counter.textContent=count},"game-btn");increment.disabled=minus.disabled=true;
   const next=btn("Conferma punteggio",()=>{if(!finished)return;data.scores[player]+=count;data.turn++;save();draw()},"game-main-btn");next.disabled=true;
   const finish=()=>{if(!running)return;running=false;finished=true;clearInterval(interval);interval=null;increment.disabled=minus.disabled=true;start.disabled=true;next.disabled=false;clock.textContent="Tempo!"};
@@ -159,6 +164,6 @@ function finalGame(game){
  if(state.final){setTimeout(()=>{if(root.isConnected)validate(state.final.answer,state.final.icon)},0)}
  return root
 }
-function render(n,game,it){cleanup();let root;if(game.type==="puzzle")root=renderPuzzle(n,game);else if(game.type==="final")root=finalGame(game);else if(game.kind==="mission")root=mission(n,game);else if(game.kind==="vote")root=vote(n,game,it);else if(game.kind==="notes")root=notes(n,game,it);else if(game.kind==="voucher")root=voucher(n,game);else if(game.kind==="quiz")root=quiz(n,game);else if(game.kind==="race")root=race(n,game);if(root)$("extra").append(root)}
+function render(n,game,it){cleanup();let root;if(game.type==="puzzle")root=renderPuzzle(n,game);else if(game.type==="final")root=finalGame(game);else if(game.kind==="mission")root=mission(n,game);else if(game.kind==="rules")root=rules(game);else if(game.kind==="wishes")root=wishes(game);else if(game.kind==="notes")root=notes(n,game,it);else if(game.kind==="voucher")root=voucher(n,game);else if(game.kind==="quiz")root=quiz(n,game);else if(game.kind==="race")root=race(n,game);if(root)$("extra").append(root)}
 window.Mystery={init,render,cleanup};
 })();
