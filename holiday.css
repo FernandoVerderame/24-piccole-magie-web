@@ -103,3 +103,5 @@ html.page-scroll-locked body{overscroll-behavior:none}
 .surprise-body .gift-download:hover{background:#f1e5cc}
 .surprise-body .coupon .gift-download{display:flex;width:max-content;margin:15px auto 0}
 .surprise-body [hidden]{display:none!important}
+
+#progressSync{display:block;margin-top:6px;font-size:.72rem;line-height:1.35;color:inherit}#progressSync[hidden]{display:none}

@@ -18,12 +18,12 @@
  try{
   if(!await A.authenticated(r)){location.replace(A.gate(r));return}
   // Admin-page logout is a separate form; the editor remains unchanged.
-  document.querySelectorAll("form[data-logout]").forEach(f=>f.addEventListener("submit",e=>{e.preventDefault();A.forget(r);location.replace(A.root+(r==="admin"?"admin-login.html":""))}));
+  document.querySelectorAll("form[data-logout]").forEach(f=>f.addEventListener("submit",async e=>{e.preventDefault();const button=f.querySelector("button");if(button)button.disabled=true;try{if(window.AdventProgress&&!(await window.AdventProgress.flush())&&!confirm("Alcune scelte non sono ancora sincronizzate. Vuoi uscire comunque? Potrai recuperarle su questo browser."))return;A.forget(r);location.replace(A.root+(r==="admin"?"admin-login.html":""))}finally{if(button)button.disabled=false}}));
   window.addEventListener("pageshow",async event=>{
    if(!event.persisted)return;document.documentElement.setAttribute("data-auth-pending","");
    try{if(!await A.authenticated(r)){location.replace(A.gate(r));return}reveal()}catch(e){error(e.message);reveal()}
   });
-  if(kind==="calendar"){await load("mystery.js");await load("app.js")}else await load("admin.js");
+  if(kind==="calendar"){await load("progress.js");await window.AdventProgress.init();await load("mystery.js");await load("app.js")}else await load("admin.js");
   reveal();
  }catch(e){error(e.message||"Un piccolo imprevisto. Riprova.");reveal()}
 })();
